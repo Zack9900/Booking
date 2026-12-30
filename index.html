@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Book a Ride - Panama City Beach</title>
+<style>
+ body{font-family:system-ui,sans-serif;margin:0;background:#f4f6f8;color:#111}
+ .wrap{max-width:480px;margin:auto;padding:16px}
+ h1{font-size:22px}
+ label{display:block;margin-top:12px;font-weight:600;font-size:14px}
+ input,select{width:100%;padding:12px;font-size:16px;border:1px solid #ccc;border-radius:8px;box-sizing:border-box}
+ #map{height:220px;border-radius:12px;margin-top:14px}
+ .price{background:#fff;border-radius:12px;padding:14px;margin-top:14px;font-size:16px}
+ button{width:100%;margin-top:16px;padding:14px;font-size:18px;background:#0a7cff;color:#fff;border:0;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+ <h1>Book your ride</h1>
+ <label>Pickup</label><input id="from" placeholder="Pickup address">
+ <label>Drop-off</label><input id="to" placeholder="Airport, Destin, anywhere">
+ <label>Date and time</label><input id="when" type="datetime-local">
+ <label>Passengers</label>
+ <select id="pax"><option>1</option><option>2</option><option>3</option><option>4</option></select>
+ <label>Your name</label><input id="name">
+ <label>Your phone</label><input id="phone" type="tel">
+ <label>Tip</label>
+ <select id="tip"><option value="0">No tip</option><option value="0.1">10%</option><option value="0.15">15%</option><option value="0.2">20%</option></select>
+ <div id="map"></div>
+ <div class="price" id="price">Enter pickup and drop-off to see the price.</div>
+ <button id="book">Send booking</button>
+</div>
+<script>
+const MY_WHATSAPP = "15555550123";
+const BASE = 10, PER_MILE = 2.2, MINIMUM = 25;
+let map, dirService, dirRenderer, miles = 0, fare = 0;
+
+function initMap(){
+ map = new google.maps.Map(document.getElementById('map'),
+  {center:{lat:30.176,lng:-85.805},zoom:10,disableDefaultUI:true});
+ dirService = new google.maps.DirectionsService();
+ dirRenderer = new google.maps.DirectionsRenderer({map});
+ const opts = {componentRestrictions:{country:'us'}};
+ const a = new google.maps.places.Autocomplete(document.getElementById('from'),opts);
+ const b = new google.maps.places.Autocomplete(document.getElementById('to'),opts);
+ a.addListener('place_changed',route);
+ b.addListener('place_changed',route);
+ document.getElementById('tip').addEventListener('change',showPrice);
+}
+
+function route(){
+ const from = document.getElementById('from').value;
+ const to = document.getElementById('to').value;
+ if(!from || !to) return;
+ dirService.route({origin:from,destination:to,travelMode:'DRIVING'},(res,status)=>{
+  if(status!=='OK'){document.getElementById('price').textContent='Could not find route.';return;}
+  dirRenderer.setDirections(res);
+  miles = res.routes[0].legs[0].distance.value/1609.34;
+  showPrice();
+ });
+}
+
+function showPrice(){
+ if(!miles) return;
+ fare = Math.max(MINIMUM, BASE + miles*PER_MILE);
+ const tip = fare*parseFloat(document.getElementById('tip').value);
+ const total = fare + tip;
+ document.getElementById('price').innerHTML =
+  miles.toFixed(1)+' miles<br>Fare: $'+fare.toFixed(2)+'<br>Tip: $'+tip.toFixed(2)+'<br><b>Total: $'+total.toFixed(2)+'</b>';
+}
+
+document.getElementById('book').onclick = ()=>{
+ const v = id => document.getElementById(id).value;
+ if(!v('from')||!v('to')||!v('when')||!v('name')||!v('phone')){alert('Please fill everything.');return;}
+ const tip = fare*parseFloat(v('tip'));
+ const msg = 'New ride request\nName: '+v('name')+'\nPhone: '+v('phone')+
+  '\nFrom: '+v('from')+'\nTo: '+v('to')+'\nWhen: '+v('when')+
+  '\nPassengers: '+v('pax')+'\nTotal: $'+(fare+tip).toFixed(2);
+ window.location = 'https://wa.me/'+MY_WHATSAPP+'?text='+encodeURIComponent(msg);
+};
+</script>
+<script async src="https://maps.googleapis.com/maps/api/js?key=YOUR_KEY&libraries=places&callback=initMap"></script>
+</body>
+</html>
